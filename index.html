@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🤖 Управление ботом</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 400px;
+        margin: 0 auto;
+        padding: 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+      }
+      .container {
+        background: white;
+        padding: 30px;
+        border-radius: 15px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        text-align: center;
+      }
+      h1 {
+        color: #333;
+        margin-bottom: 30px;
+      }
+      .status {
+        font-size: 18px;
+        margin: 20px 0;
+        padding: 15px;
+        border-radius: 10px;
+        font-weight: bold;
+      }
+      .stopped {
+        background: #ffebee;
+        color: #c62828;
+        border: 2px solid #c62828;
+      }
+      .running {
+        background: #e8f5e8;
+        color: #2e7d32;
+        border: 2px solid #2e7d32;
+      }
+      .btn {
+        padding: 15px 30px;
+        margin: 10px;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-weight: bold;
+      }
+      .start-btn {
+        background: #4caf50;
+        color: white;
+      }
+      .stop-btn {
+        background: #f44336;
+        color: white;
+      }
+      .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+      }
+      .btn:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+        transform: none;
+      }
+      .config {
+        margin-top: 20px;
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 10px;
+        text-align: left;
+      }
+      input {
+        width: 100%;
+        padding: 10px;
+        margin: 5px 0;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🤖 Дистанционное управление ботом</h1>
+
+      <div class="status stopped" id="statusDisplay">🔴 Не подключено к ПК</div>
+
+      <div class="config">
+        <h3>⚙️ Настройки подключения</h3>
+        <input
+          type="text"
+          id="pcIp"
+          placeholder="IP твоего ПК (например: 192.168.1.100)"
+          value="192.168.1.100"
+        />
+        <input
+          type="text"
+          id="pcPort"
+          placeholder="Порт (по умолчанию: 5000)"
+          value="5000"
+        />
+        <button
+          class="btn"
+          onclick="saveConfig()"
+          style="background: #2196f3; color: white; width: 100%; margin: 10px 0"
+        >
+          💾 Сохранить настройки
+        </button>
+      </div>
+
+      <button class="btn start-btn" onclick="startBot()" id="startBtn">
+        🚀 Запустить бота
+      </button>
+      <button class="btn stop-btn" onclick="stopBot()" id="stopBtn" disabled>
+        🛑 Остановить бота
+      </button>
+
+      <div
+        id="log"
+        style="
+          margin-top: 20px;
+          padding: 15px;
+          background: #f8f9fa;
+          border-radius: 10px;
+          text-align: left;
+          font-family: monospace;
+          font-size: 14px;
+        "
+      >
+        > Готов к работе...
+      </div>
+    </div>
+
+    <script>
+      // Сохраняем настройки в localStorage
+      function saveConfig() {
+        const ip = document.getElementById("pcIp").value;
+        const port = document.getElementById("pcPort").value;
+        localStorage.setItem("pcIp", ip);
+        localStorage.setItem("pcPort", port);
+        addLog("✓ Настройки сохранены!");
+      }
+
+      // Загружаем настройки
+      function loadConfig() {
+        const savedIp = localStorage.getItem("pcIp");
+        const savedPort = localStorage.getItem("pcPort");
+        if (savedIp) document.getElementById("pcIp").value = savedIp;
+        if (savedPort) document.getElementById("pcPort").value = savedPort;
+      }
+
+      // Получаем URL сервера
+      function getServerUrl() {
+        const ip = document.getElementById("pcIp").value;
+        const port = document.getElementById("pcPort").value;
+        return `http://${ip}:${port}`;
+      }
+
+      // Добавление сообщения в лог
+      function addLog(message) {
+        const log = document.getElementById("log");
+        log.innerHTML += "<br>" + message;
+        log.scrollTop = log.scrollHeight;
+      }
+
+      // Запуск бота
+      async function startBot() {
+        const serverUrl = getServerUrl();
+        addLog("> Запускаю бота...");
+
+        try {
+          const response = await fetch(`${serverUrl}/start-bot`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+          });
+
+          if (response.ok) {
+            const result = await response.text();
+            addLog("✓ " + result);
+            updateStatus();
+          } else {
+            addLog("❌ Ошибка подключения к ПК");
+          }
+        } catch (error) {
+          addLog("❌ Не удалось подключиться к ПК");
+          addLog("> Проверь IP адрес и запущен ли сервер на ПК");
+        }
+      }
+
+      // Остановка бота
+      async function stopBot() {
+        const serverUrl = getServerUrl();
+        addLog("> Останавливаю бота...");
+
+        try {
+          const response = await fetch(`${serverUrl}/stop-bot`, {
+            method: "POST",
+          });
+
+          if (response.ok) {
+            const result = await response.text();
+            addLog("✓ " + result);
+            updateStatus();
+          } else {
+            addLog("❌ Ошибка остановки");
+          }
+        } catch (error) {
+          addLog("❌ Ошибка подключения");
+        }
+      }
+
+      // Проверка статуса
+      async function updateStatus() {
+        const serverUrl = getServerUrl();
+
+        try {
+          const response = await fetch(`${serverUrl}/status`);
+          if (response.ok) {
+            const status = await response.text();
+            const statusDisplay = document.getElementById("statusDisplay");
+            const startBtn = document.getElementById("startBtn");
+            const stopBtn = document.getElementById("stopBtn");
+
+            if (status.includes("🟢")) {
+              statusDisplay.innerHTML = "🟢 " + status;
+              statusDisplay.className = "status running";
+              startBtn.disabled = true;
+              stopBtn.disabled = false;
+            } else {
+              statusDisplay.innerHTML = "🔴 " + status;
+              statusDisplay.className = "status stopped";
+              startBtn.disabled = false;
+              stopBtn.disabled = true;
+            }
+          }
+        } catch (error) {
+          // Сервер недоступен - это нормально когда ПК выключен
+        }
+      }
+
+      // Инициализация
+      loadConfig();
+      addLog("> Веб-интерфейс загружен!");
+      addLog("> 1. Укажи IP своего ПК");
+      addLog("> 2. Запусти server.py на ПК");
+      addLog('> 3. Нажми "Запустить бота"');
+
+      // Периодически проверяем статус
+      setInterval(updateStatus, 3000);
+    </script>
+  </body>
+</html>
