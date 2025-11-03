@@ -3,257 +3,613 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>🤖 Управление ботом</title>
+    <title>Управление Telegram Ботом</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>"
+    />
     <style>
+      :root {
+        --primary-color: #0088cc;
+        --success-color: #28a745;
+        --danger-color: #dc3545;
+        --warning-color: #ffc107;
+        --dark-color: #343a40;
+        --light-color: #f8f9fa;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
       body {
-        font-family: Arial, sans-serif;
-        max-width: 400px;
-        margin: 0 auto;
-        padding: 20px;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        line-height: 1.6;
         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
         min-height: 100vh;
+        padding: 20px;
       }
+
       .container {
+        max-width: 800px;
+        margin: 0 auto;
+      }
+
+      .header {
+        text-align: center;
+        margin-bottom: 30px;
+        color: white;
+      }
+
+      .header h1 {
+        font-size: 2.5rem;
+        margin-bottom: 10px;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+      }
+
+      .header p {
+        font-size: 1.1rem;
+        opacity: 0.9;
+      }
+
+      .card {
         background: white;
-        padding: 30px;
         border-radius: 15px;
+        padding: 30px;
+        margin-bottom: 20px;
         box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        border: none;
+      }
+
+      .status-card {
         text-align: center;
       }
-      h1 {
-        color: #333;
-        margin-bottom: 30px;
-      }
-      .status {
-        font-size: 18px;
-        margin: 20px 0;
-        padding: 15px;
-        border-radius: 10px;
+
+      .status-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 15px 25px;
+        border-radius: 50px;
         font-weight: bold;
+        font-size: 1.2rem;
+        margin-bottom: 15px;
       }
-      .stopped {
-        background: #ffebee;
-        color: #c62828;
-        border: 2px solid #c62828;
+
+      .status-running {
+        background-color: rgba(40, 167, 69, 0.1);
+        color: var(--success-color);
+        border: 2px solid var(--success-color);
       }
-      .running {
-        background: #e8f5e8;
-        color: #2e7d32;
-        border: 2px solid #2e7d32;
+
+      .status-stopped {
+        background-color: rgba(220, 53, 69, 0.1);
+        color: var(--danger-color);
+        border: 2px solid var(--danger-color);
       }
+
+      .status-error {
+        background-color: rgba(255, 193, 7, 0.1);
+        color: var(--warning-color);
+        border: 2px solid var(--warning-color);
+      }
+
+      .controls {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 15px;
+        margin: 25px 0;
+      }
+
       .btn {
-        padding: 15px 30px;
-        margin: 10px;
+        padding: 15px 20px;
         border: none;
-        border-radius: 8px;
-        font-size: 16px;
+        border-radius: 10px;
         cursor: pointer;
-        transition: all 0.3s;
+        font-size: 1rem;
         font-weight: bold;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
       }
-      .start-btn {
-        background: #4caf50;
-        color: white;
+
+      .btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none !important;
       }
-      .stop-btn {
-        background: #f44336;
-        color: white;
-      }
-      .btn:hover {
+
+      .btn:hover:not(:disabled) {
         transform: translateY(-2px);
         box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
       }
-      .btn:disabled {
-        background: #ccc;
-        cursor: not-allowed;
-        transform: none;
+
+      .btn-start {
+        background-color: var(--success-color);
+        color: white;
       }
-      .config {
-        margin-top: 20px;
-        padding: 15px;
-        background: #f8f9fa;
-        border-radius: 10px;
-        text-align: left;
+
+      .btn-stop {
+        background-color: var(--danger-color);
+        color: white;
       }
-      input {
+
+      .btn-restart {
+        background-color: var(--warning-color);
+        color: var(--dark-color);
+      }
+
+      .config-section {
+        margin-top: 25px;
+      }
+
+      .form-group {
+        margin-bottom: 20px;
+      }
+
+      .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: bold;
+        color: var(--dark-color);
+      }
+
+      .form-control {
         width: 100%;
+        padding: 12px 15px;
+        border: 2px solid #e9ecef;
+        border-radius: 8px;
+        font-size: 1rem;
+        transition: border-color 0.3s ease;
+      }
+
+      .form-control:focus {
+        outline: none;
+        border-color: var(--primary-color);
+      }
+
+      .log-section {
+        margin-top: 25px;
+      }
+
+      .log-container {
+        background-color: var(--dark-color);
+        color: var(--light-color);
+        padding: 20px;
+        border-radius: 8px;
+        max-height: 300px;
+        overflow-y: auto;
+        font-family: "Courier New", monospace;
+        font-size: 0.9rem;
+      }
+
+      .log-entry {
+        margin-bottom: 8px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #495057;
+      }
+
+      .log-entry:last-child {
+        margin-bottom: 0;
+        border-bottom: none;
+      }
+
+      .log-timestamp {
+        color: #6c757d;
+        margin-right: 10px;
+      }
+
+      .connection-status {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 15px;
         padding: 10px;
-        margin: 5px 0;
-        border: 1px solid #ddd;
-        border-radius: 5px;
+        border-radius: 8px;
+        background-color: #f8f9fa;
+      }
+
+      .connection-online {
+        color: var(--success-color);
+      }
+
+      .connection-offline {
+        color: var(--danger-color);
+      }
+
+      .last-update {
+        margin-top: 10px;
+        font-size: 0.9rem;
+        color: #6c757d;
+        text-align: center;
+      }
+
+      @media (max-width: 768px) {
+        .header h1 {
+          font-size: 2rem;
+        }
+
+        .card {
+          padding: 20px;
+        }
+
+        .controls {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .pulse {
+        animation: pulse 2s infinite;
+      }
+
+      @keyframes pulse {
+        0% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+        100% {
+          opacity: 1;
+        }
       }
     </style>
   </head>
   <body>
     <div class="container">
-      <h1>🤖 Дистанционное управление ботом</h1>
-
-      <div class="status stopped" id="statusDisplay">🔴 Не подключено к ПК</div>
-
-      <div class="config">
-        <h3>⚙️ Настройки подключения</h3>
-        <input
-          type="text"
-          id="pcIp"
-          placeholder="IP твоего ПК (например: 192.168.1.100)"
-          value="192.168.1.100"
-        />
-        <input
-          type="text"
-          id="pcPort"
-          placeholder="Порт (по умолчанию: 5000)"
-          value="5000"
-        />
-        <button
-          class="btn"
-          onclick="saveConfig()"
-          style="background: #2196f3; color: white; width: 100%; margin: 10px 0"
-        >
-          💾 Сохранить настройки
-        </button>
+      <div class="header">
+        <h1>🤖 Управление Telegram Ботом</h1>
+        <p>Удаленный запуск и управление вашим ботом</p>
       </div>
 
-      <button class="btn start-btn" onclick="startBot()" id="startBtn">
-        🚀 Запустить бота
-      </button>
-      <button class="btn stop-btn" onclick="stopBot()" id="stopBtn" disabled>
-        🛑 Остановить бота
-      </button>
+      <div class="card status-card">
+        <div id="statusIndicator" class="status-indicator status-stopped">
+          <span id="statusIcon">❌</span>
+          <span id="statusText">Статус: Загрузка...</span>
+        </div>
 
-      <div
-        id="log"
-        style="
-          margin-top: 20px;
-          padding: 15px;
-          background: #f8f9fa;
-          border-radius: 10px;
-          text-align: left;
-          font-family: monospace;
-          font-size: 14px;
-        "
-      >
-        > Готов к работе...
+        <div class="controls">
+          <button id="startBtn" class="btn btn-start" onclick="startBot()">
+            <span>🚀</span>
+            Запустить бота
+          </button>
+          <button
+            id="restartBtn"
+            class="btn btn-restart"
+            onclick="restartBot()"
+            disabled
+          >
+            <span>🔄</span>
+            Перезапустить
+          </button>
+          <button
+            id="stopBtn"
+            class="btn btn-stop"
+            onclick="stopBot()"
+            disabled
+          >
+            <span>🛑</span>
+            Остановить
+          </button>
+        </div>
+
+        <div class="connection-status">
+          <span id="connectionIcon">🔴</span>
+          <span id="connectionText">Проверка подключения...</span>
+        </div>
+
+        <div class="last-update">
+          Последнее обновление: <span id="lastUpdate">--:--:--</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⚙️ Настройки подключения</h2>
+        <div class="config-section">
+          <div class="form-group">
+            <label for="serverUrl">URL вашего ПК:</label>
+            <input
+              type="text"
+              id="serverUrl"
+              class="form-control"
+              placeholder="http://ваш-ip:8000 или http://localhost:8000"
+            />
+          </div>
+          <button
+            class="btn"
+            onclick="updateServerUrl()"
+            style="background-color: var(--primary-color); color: white"
+          >
+            <span>💾</span>
+            Сохранить настройки
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📋 Журнал событий</h2>
+        <div class="log-section">
+          <div class="log-container" id="logContainer">
+            <div class="log-entry">
+              <span class="log-timestamp">[--:--:--]</span>
+              <span
+                >Система инициализирована. Укажите URL сервера и нажмите
+                "Сохранить настройки".</span
+              >
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
     <script>
-      // Сохраняем настройки в localStorage
-      function saveConfig() {
-        const ip = document.getElementById("pcIp").value;
-        const port = document.getElementById("pcPort").value;
-        localStorage.setItem("pcIp", ip);
-        localStorage.setItem("pcPort", port);
-        addLog("✓ Настройки сохранены!");
-      }
+      // Конфигурация
+      let config = {
+        serverUrl: "http://localhost:8000",
+        checkInterval: 3000, // Проверка статуса каждые 3 секунды
+        autoReconnect: true,
+      };
 
-      // Загружаем настройки
+      // Элементы DOM
+      const statusIndicator = document.getElementById("statusIndicator");
+      const statusIcon = document.getElementById("statusIcon");
+      const statusText = document.getElementById("statusText");
+      const startBtn = document.getElementById("startBtn");
+      const stopBtn = document.getElementById("stopBtn");
+      const restartBtn = document.getElementById("restartBtn");
+      const connectionIcon = document.getElementById("connectionIcon");
+      const connectionText = document.getElementById("connectionText");
+      const lastUpdate = document.getElementById("lastUpdate");
+      const logContainer = document.getElementById("logContainer");
+      const serverUrlInput = document.getElementById("serverUrl");
+
+      // Инициализация
+      document.addEventListener("DOMContentLoaded", function () {
+        loadConfig();
+        initializeApp();
+      });
+
       function loadConfig() {
-        const savedIp = localStorage.getItem("pcIp");
-        const savedPort = localStorage.getItem("pcPort");
-        if (savedIp) document.getElementById("pcIp").value = savedIp;
-        if (savedPort) document.getElementById("pcPort").value = savedPort;
+        const savedConfig = localStorage.getItem("botControlConfig");
+        if (savedConfig) {
+          const parsed = JSON.parse(savedConfig);
+          config.serverUrl = parsed.serverUrl || config.serverUrl;
+          serverUrlInput.value = config.serverUrl;
+        }
       }
 
-      // Получаем URL сервера
-      function getServerUrl() {
-        const ip = document.getElementById("pcIp").value;
-        const port = document.getElementById("pcPort").value;
-        return `http://${ip}:${port}`;
+      function saveConfig() {
+        localStorage.setItem("botControlConfig", JSON.stringify(config));
       }
 
-      // Добавление сообщения в лог
-      function addLog(message) {
-        const log = document.getElementById("log");
-        log.innerHTML += "<br>" + message;
-        log.scrollTop = log.scrollHeight;
+      function initializeApp() {
+        // Начинаем проверку статуса
+        checkStatus();
+
+        // Устанавливаем периодическую проверку
+        setInterval(checkStatus, config.checkInterval);
+
+        // Добавляем лог
+        addLog("Приложение инициализировано");
+        addLog(`Сервер: ${config.serverUrl}`);
       }
 
-      // Запуск бота
+      function updateServerUrl() {
+        const newUrl = serverUrlInput.value.trim();
+        if (newUrl) {
+          config.serverUrl = newUrl;
+          saveConfig();
+          addLog(`URL сервера обновлен: ${newUrl}`);
+          checkStatus(); // Проверяем подключение к новому URL
+        } else {
+          addLog("Ошибка: URL сервера не может быть пустым", "error");
+        }
+      }
+
+      async function checkStatus() {
+        try {
+          const response = await fetch(`${config.serverUrl}/api/status`, {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            signal: AbortSignal.timeout(5000), // Таймаут 5 секунд
+          });
+
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+
+          const data = await response.json();
+
+          updateConnectionStatus(true);
+          updateBotStatus(data);
+          updateLastUpdateTime();
+        } catch (error) {
+          updateConnectionStatus(false);
+          addLog(`Ошибка подключения: ${error.message}`, "error");
+        }
+      }
+
+      function updateConnectionStatus(isConnected) {
+        if (isConnected) {
+          connectionIcon.textContent = "🟢";
+          connectionText.textContent = "Подключение установлено";
+          connectionIcon.parentElement.className =
+            "connection-status connection-online";
+        } else {
+          connectionIcon.textContent = "🔴";
+          connectionText.textContent = "Нет подключения к серверу";
+          connectionIcon.parentElement.className =
+            "connection-status connection-offline";
+
+          // Сбрасываем статус бота при потере связи
+          statusIndicator.className = "status-indicator status-error";
+          statusIcon.textContent = "⚠️";
+          statusText.textContent = "Нет связи с сервером";
+
+          startBtn.disabled = true;
+          stopBtn.disabled = true;
+          restartBtn.disabled = true;
+        }
+      }
+
+      function updateBotStatus(data) {
+        if (data.status === "success") {
+          if (data.is_running) {
+            // Бот запущен
+            statusIndicator.className = "status-indicator status-running";
+            statusIcon.textContent = "✅";
+            statusText.textContent = "Бот запущен и работает";
+
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+            restartBtn.disabled = false;
+          } else {
+            // Бот остановлен
+            statusIndicator.className = "status-indicator status-stopped";
+            statusIcon.textContent = "❌";
+            statusText.textContent = "Бот остановлен";
+
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+            restartBtn.disabled = true;
+          }
+
+          // Обновляем логи если есть
+          if (data.logs && data.logs.length > 0) {
+            // Можно добавить логи от сервера если нужно
+          }
+        }
+      }
+
+      function updateLastUpdateTime() {
+        const now = new Date();
+        lastUpdate.textContent = now.toLocaleTimeString();
+      }
+
       async function startBot() {
-        const serverUrl = getServerUrl();
-        addLog("> Запускаю бота...");
+        addLog("Отправка команды: Запуск бота...");
+        setButtonsDisabled(true);
 
         try {
-          const response = await fetch(`${serverUrl}/start-bot`, {
-            method: "POST",
+          const response = await fetch(`${config.serverUrl}/api/start`, {
+            method: "GET",
             headers: {
               "Content-Type": "application/json",
             },
           });
 
-          if (response.ok) {
-            const result = await response.text();
-            addLog("✓ " + result);
-            updateStatus();
-          } else {
-            addLog("❌ Ошибка подключения к ПК");
-          }
+          const data = await response.json();
+          addLog(`Результат: ${data.message}`);
+
+          // Обновляем статус после небольшой задержки
+          setTimeout(checkStatus, 2000);
         } catch (error) {
-          addLog("❌ Не удалось подключиться к ПК");
-          addLog("> Проверь IP адрес и запущен ли сервер на ПК");
+          addLog(`Ошибка при запуске: ${error.message}`, "error");
+        } finally {
+          setTimeout(() => setButtonsDisabled(false), 3000);
         }
       }
 
-      // Остановка бота
       async function stopBot() {
-        const serverUrl = getServerUrl();
-        addLog("> Останавливаю бота...");
+        addLog("Отправка команды: Остановка бота...");
+        setButtonsDisabled(true);
 
         try {
-          const response = await fetch(`${serverUrl}/stop-bot`, {
-            method: "POST",
+          const response = await fetch(`${config.serverUrl}/api/stop`, {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+            },
           });
 
-          if (response.ok) {
-            const result = await response.text();
-            addLog("✓ " + result);
-            updateStatus();
-          } else {
-            addLog("❌ Ошибка остановки");
-          }
+          const data = await response.json();
+          addLog(`Результат: ${data.message}`);
+
+          // Обновляем статус
+          setTimeout(checkStatus, 2000);
         } catch (error) {
-          addLog("❌ Ошибка подключения");
+          addLog(`Ошибка при остановке: ${error.message}`, "error");
+        } finally {
+          setTimeout(() => setButtonsDisabled(false), 3000);
         }
       }
 
-      // Проверка статуса
-      async function updateStatus() {
-        const serverUrl = getServerUrl();
+      async function restartBot() {
+        addLog("Отправка команды: Перезапуск бота...");
+        setButtonsDisabled(true);
 
         try {
-          const response = await fetch(`${serverUrl}/status`);
-          if (response.ok) {
-            const status = await response.text();
-            const statusDisplay = document.getElementById("statusDisplay");
-            const startBtn = document.getElementById("startBtn");
-            const stopBtn = document.getElementById("stopBtn");
+          const response = await fetch(`${config.serverUrl}/api/restart`, {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+            },
+          });
 
-            if (status.includes("🟢")) {
-              statusDisplay.innerHTML = "🟢 " + status;
-              statusDisplay.className = "status running";
-              startBtn.disabled = true;
-              stopBtn.disabled = false;
-            } else {
-              statusDisplay.innerHTML = "🔴 " + status;
-              statusDisplay.className = "status stopped";
-              startBtn.disabled = false;
-              stopBtn.disabled = true;
-            }
-          }
+          const data = await response.json();
+          addLog(`Результат: ${data.message}`);
+
+          // Обновляем статус после небольшой задержки
+          setTimeout(checkStatus, 3000);
         } catch (error) {
-          // Сервер недоступен - это нормально когда ПК выключен
+          addLog(`Ошибка при перезапуске: ${error.message}`, "error");
+        } finally {
+          setTimeout(() => setButtonsDisabled(false), 4000);
         }
       }
 
-      // Инициализация
-      loadConfig();
-      addLog("> Веб-интерфейс загружен!");
-      addLog("> 1. Укажи IP своего ПК");
-      addLog("> 2. Запусти server.py на ПК");
-      addLog('> 3. Нажми "Запустить бота"');
+      function setButtonsDisabled(disabled) {
+        startBtn.disabled = disabled;
+        stopBtn.disabled = disabled;
+        restartBtn.disabled = disabled;
+      }
 
-      // Периодически проверяем статус
-      setInterval(updateStatus, 3000);
+      function addLog(message, type = "info") {
+        const timestamp = new Date().toLocaleTimeString();
+        const logEntry = document.createElement("div");
+        logEntry.className = "log-entry";
+
+        let icon = "📝";
+        if (type === "error") icon = "❌";
+        if (type === "success") icon = "✅";
+        if (type === "warning") icon = "⚠️";
+
+        logEntry.innerHTML = `
+                <span class="log-timestamp">[${timestamp}]</span>
+                <span>${icon} ${message}</span>
+            `;
+
+        logContainer.appendChild(logEntry);
+        logContainer.scrollTop = logContainer.scrollHeight;
+
+        // Ограничиваем количество записей в логе
+        const entries = logContainer.getElementsByClassName("log-entry");
+        if (entries.length > 100) {
+          logContainer.removeChild(entries[0]);
+        }
+      }
+
+      // Добавляем обработчик ошибок fetch
+      window.addEventListener("unhandledrejection", (event) => {
+        if (event.reason.name === "AbortError") {
+          addLog("Таймаут запроса к серверу", "error");
+        }
+      });
+
+      // Полифил для AbortSignal.timeout
+      if (!AbortSignal.timeout) {
+        AbortSignal.timeout = function (ms) {
+          const controller = new AbortController();
+          setTimeout(() => controller.abort(new Error("Timeout")), ms);
+          return controller.signal;
+        };
+      }
     </script>
   </body>
 </html>
